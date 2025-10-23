@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="si">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simple Math Calculator</title>
+  <style>
+    :root{--bg:#0f1724;--panel:#111827;--btn:#1f2937;--accent:#10b981;--text:#e6eef8}
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif}
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b1220 0%, #081126 100%);color:var(--text)}
+    .calc{width:320px;background:var(--panel);padding:18px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.7)}
+    .display{height:64px;background:#0b1220;border-radius:8px;padding:10px;color:var(--text);display:flex;flex-direction:column;justify-content:center;align-items:flex-end;word-break:break-all}
+    .expr{font-size:14px;opacity:.7}
+    .result{font-size:22px;font-weight:600}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+    button{height:52px;border-radius:8px;border:0;color:var(--text);background:var(--btn);font-size:18px;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+    button.op{background:#111827;color:var(--accent)}
+    button.eq{background:var(--accent);color:#062018;grid-column:span 2}
+    button.zero{grid-column:span 2}
+    .small{font-size:15px;padding:8px}
+    footer{margin-top:12px;font-size:12px;opacity:0.7;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="calc" role="application" aria-label="Simple Math Calculator">
+    <div class="display" id="display">
+      <div class="expr" id="expr"></div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="grid">
+      <button class="small" data-action="clear">C</button>
+      <button class="small" data-action="back">⌫</button>
+      <button class="small" data-action="percent">%</button>
+      <button class="op" data-value="/">÷</button>
+
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button class="op" data-value="*">×</button>
+
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button class="op" data-value="-">−</button>
+
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button class="op" data-value="+">+</button>
+
+      <button class="zero" data-value="0">0</button>
+      <button data-value=".">.</button>
+      <button class="eq" data-action="equals">=</button>
+    </div>
+
+    <footer>Keyboard: numbers, + - * / . Enter =, Backspace, Esc (clear)</footer>
+  </div>
+
+  <script>
+    const exprEl = document.getElementById('expr');
+    const resEl = document.getElementById('result');
+    let expr = '';
+
+    function safeEval(s) {
+      // Basic safe evaluator: allow digits, spaces, parentheses and operators + - * / . %
+      if (!/^[0-9+\-*/().% \t]+$/.test(s)) throw new Error('Invalid characters');
+      // Replace % with /100 to handle percent following a number (simple approach)
+      s = s.replace(/([0-9.]+)%/g, '($1/100)');
+      // Prevent sequences like "*/" etc.
+      if (/[+\-*/]{2,}/.test(s.replace(/\s+/g,''))) throw new Error('Invalid expression');
+      // Evaluate using Function constructor (safer than eval here because we filtered characters)
+      return Function('"use strict";return (' + s + ')')();
+    }
+
+    function updateDisplay() {
+      exprEl.textContent = expr || '';
+      try {
+        const val = expr ? safeEval(expr) : 0;
+        resEl.textContent = String(val);
+      } catch (e) {
+        resEl.textContent = 'Error';
+      }
+    }
+
+    document.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click', ()=> {
+        const v = btn.getAttribute('data-value');
+        const action = btn.getAttribute('data-action');
+        if (action === 'clear') { expr = ''; updateDisplay(); return; }
+        if (action === 'back') { expr = expr.slice(0, -1); updateDisplay(); return; }
+        if (action === 'equals') {
+          try {
+            const val = safeEval(expr || '0');
+            expr = String(val);
+            updateDisplay();
+          } catch (e) {
+            resEl.textContent = 'Error';
+          }
+          return;
+        }
+        if (action === 'percent') {
+          expr += '%';
+        } else if (v) {
+          expr += v;
+        }
+        updateDisplay();
+      });
+    });
+
+    // Keyboard support
+    window.addEventListener('keydown', (e)=>{
+      if ((e.key >= '0' && e.key <= '9') || ['+','-','*','/','.','(',')'].includes(e.key)) {
+        expr += e.key;
+        updateDisplay();
+        e.preventDefault();
+      } else if (e.key === 'Enter' || e.key === '=') {
+        try {
+          const val = safeEval(expr || '0');
+          expr = String(val);
+          updateDisplay();
+        } catch {
+          resEl.textContent = 'Error';
+        }
+        e.preventDefault();
+      } else if (e.key === 'Backspace') {
+        expr = expr.slice(0,-1); updateDisplay();
+        e.preventDefault();
+      } else if (e.key === 'Escape') {
+        expr = ''; updateDisplay(); e.preventDefault();
+      } else if (e.key === '%') {
+        expr += '%'; updateDisplay(); e.preventDefault();
+      }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
